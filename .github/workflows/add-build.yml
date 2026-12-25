@@ -1,0 +1,36 @@
+name: Copy latest build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  copy-build:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the repository
+        uses: actions/checkout@v4
+
+      - name: Download the build in two parts
+        run: |
+          set -euo pipefail
+          base="https://aetherwild-relay-temp-qljfi9-preview.freebuff.site"
+          curl -fsSL --retry 5 --retry-delay 5 -o part0 "$base/part0"
+          curl -fsSL --retry 5 --retry-delay 5 -o part1 "$base/part1"
+          cat part0 part1 > Aetherwild_HD_200_Cast19_Merged_MoveAnims.html
+          rm part0 part1
+          echo "a45f03e9c107cec36577fbc64647e7797cb3a0a78790fac3d8249383657521d4  Aetherwild_HD_200_Cast19_Merged_MoveAnims.html" | sha256sum -c -
+
+      - name: Add the build to the repository
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Aetherwild_HD_200_Cast19_Merged_MoveAnims.html
+          git commit -m "Add Aetherwild HD 200 MoveAnims build [skip ci]"
+          git push
